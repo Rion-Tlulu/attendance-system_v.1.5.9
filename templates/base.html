@@ -1,4 +1,4 @@
-{% load static %}<!DOCTYPE html>
+{% load static static_version %}<!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
@@ -28,7 +28,7 @@
           crossorigin="anonymous">
 
     {# 全画面共通のスタイル（旧 theme.css と旧 refresh.css を統合。構成はファイル冒頭の説明を参照）。 #}
-    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static_v 'css/app.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
 
@@ -151,9 +151,9 @@
 </main>
 {% endif %}
 
-<script src="{% static 'js/app.js' %}" defer></script>
-<script src="{% static 'js/notifications.js' %}" defer></script>
-<script src="{% static 'js/navigate.js' %}" defer></script>
+<script src="{% static_v 'js/app.js' %}" defer></script>
+<script src="{% static_v 'js/notifications.js' %}" defer></script>
+<script src="{% static_v 'js/navigate.js' %}" defer></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

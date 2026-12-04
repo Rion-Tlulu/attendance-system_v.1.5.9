@@ -53,13 +53,13 @@ class StaticCssRulesTests(SimpleTestCase):
 
     def test_base_template_loads_single_stylesheet_that_exists(self):
         base = (TEMPLATES_DIR / "base.html").read_text(encoding="utf-8")
-        referenced = re.findall(r"""\{%\s*static\s+['"](css/[^'"]+)['"]\s*%\}""", base)
+        referenced = re.findall(r"""\{%\s*static(?:_v)?\s+['"](css/[^'"]+)['"]\s*%\}""", base)
         self.assertEqual(referenced, ["css/app.css"])
         self.assertTrue((CSS_DIR / "app.css").is_file())
 
     def test_every_template_stylesheet_reference_exists(self):
         for template in TEMPLATES_DIR.rglob("*.html"):
-            for path in re.findall(r"""\{%\s*static\s+['"](css/[^'"]+)['"]\s*%\}""",
+            for path in re.findall(r"""\{%\s*static(?:_v)?\s+['"](css/[^'"]+)['"]\s*%\}""",
                                    template.read_text(encoding="utf-8")):
                 with self.subTest(template=str(template.relative_to(TEMPLATES_DIR)), css=path):
                     self.assertTrue((Path(settings.BASE_DIR) / "static" / path).is_file())

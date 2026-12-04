@@ -5845,7 +5845,10 @@ html {
 }
 
 .brand__icon {
-  font-size: 22px;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  object-fit: contain;
 }
 
 .topbar-identity__role {
@@ -6533,8 +6536,23 @@ select {
 }
 
 .auth-card__main .login-remember__label {
-  min-height: 40px;
+  min-height: 44px;
   font-size: 16px;
+  /* クリックできる範囲を広げ、連続クリックで文字が選択されて反応しないように見える状態を防ぐ */
+  position: relative;
+  z-index: 1;
+  padding-block: 6px;
+  padding-inline-end: 8px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.auth-card__main .login-remember__label input[type="checkbox"] {
+  flex: none;
+  cursor: pointer;
 }
 
 .auth-card__main #remember-login-help {
@@ -6970,7 +6988,8 @@ summary {
   }
 
   .brand__icon {
-    font-size: 18px;
+    width: 20px;
+    height: 20px;
   }
 }
 

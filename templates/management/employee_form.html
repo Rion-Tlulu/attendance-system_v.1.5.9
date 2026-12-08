@@ -8,7 +8,9 @@
 {% if creating %}
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'management:employees' %}{% if request.session.a03_return_query %}?{{ request.session.a03_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員管理へ</a>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'management:employees' %}{% if request.session.a03_return_query %}?{{ request.session.a03_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員管理へ</a>
+            </div>
             <h1 id="employee-form-title">社員登録</h1>
         </div>
     </header>
@@ -60,7 +62,9 @@
 {% else %}
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'management:employees' %}{% if request.session.a03_return_query %}?{{ request.session.a03_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員管理へ</a>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'management:employees' %}{% if request.session.a03_return_query %}?{{ request.session.a03_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員管理へ</a>
+            </div>
             <h1 id="employee-form-title">社員詳細</h1>
         </div>
     </header>

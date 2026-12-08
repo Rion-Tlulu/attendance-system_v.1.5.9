@@ -676,6 +676,15 @@ details.card>summary::-webkit-details-marker {
   flex: 1 1 0;
 }
 
+/* 中央寄せで、同じ幅のボタンを横に並べる（狭い画面では折り返す） */
+.btn-row--center {
+  justify-content: center;
+}
+
+.btn-row--center>* {
+  flex: 0 1 240px;
+}
+
 .btn-stack {
   display: grid;
   gap: 14px;
@@ -7065,4 +7074,20 @@ summary {
 /* 修正申請の表：「修正前」の時刻は、列に入らない場合「〜」の前後で折り返す */
 .data-table td.op-row__before {
   white-space: normal;
+}
+
+/* ラジオボタンが入力欄向けの最小の高さで縦長にならないようにする */
+input[type="radio"][type="radio"] {
+  min-height: 0;
+  aspect-ratio: 1;
+}
+
+/* 緑のヘッダーのリンクは、hover時も文字色を変えない */
+.app-topbar .topbar-link:hover {
+  color: var(--color-white, #fff);
+}
+
+/* 左上のボタンとタイトルの間隔 */
+.page-head .btn-row {
+  margin-bottom: 20px;
 }

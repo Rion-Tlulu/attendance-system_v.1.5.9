@@ -6,7 +6,9 @@
 <div class="page">
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'management:audit_history' %}{% if request.session.a05_return_query %}?{{ request.session.a05_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 操作履歴へ</a>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'management:audit_history' %}{% if request.session.a05_return_query %}?{{ request.session.a05_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 操作履歴へ</a>
+            </div>
             <h1>操作履歴詳細</h1>
         </div>
         <p class="page-lead">履歴番号：{{ item.pk }}（閲覧専用）</p>

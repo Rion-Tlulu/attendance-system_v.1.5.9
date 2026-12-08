@@ -6,7 +6,9 @@
 <div class="page">
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'management:employee_month' employee.pk work_day.year work_day.month %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 月次詳細へ</a>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'management:employee_month' employee.pk work_day.year work_day.month %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 月次詳細へ</a>
+            </div>
             <h1>代理で修正を申請</h1>
         </div>
     </header>

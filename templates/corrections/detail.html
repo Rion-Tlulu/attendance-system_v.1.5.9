@@ -5,7 +5,9 @@
 <div class="page">
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'attendance:daily' correction.work_date.year correction.work_date.month correction.work_date.day %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 日別詳細へ</a>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'attendance:daily' correction.work_date.year correction.work_date.month correction.work_date.day %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 日別詳細へ</a>
+            </div>
             <h1>修正申請の詳細</h1>
         </div>
     </header>

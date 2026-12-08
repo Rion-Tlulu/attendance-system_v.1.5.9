@@ -4,7 +4,7 @@
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-5.2_LTS-092E20?logo=django)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite)
-![自動テスト（2026年12月1日開発報告）](https://img.shields.io/badge/自動テスト-508件合格-success)
+![自動テスト（2026年12月8日）](https://img.shields.io/badge/自動テスト-524件合格-success)
 
 <p align="center">
   <img src="docs/screenshot/main_visual.png" alt="勤怠管理システムの概要とPC・スマートフォンの画面イメージ" width="100%">
@@ -130,7 +130,7 @@ PC・タブレット・スマートフォンなど、異なる画面サイズで
 
 | 検証項目                                           | 結果                         |
 | -------------------------------------------------- | ---------------------------- |
-| 自動テスト（SQLite）                               | 508件すべて合格              |
+| 自動テスト（SQLite）                               | 524件すべて合格              |
 | Django構成・保存テーブルの移行                     | 確認済み                     |
 | ログイン情報の保存・自動入力等                     | Chrome / Edge 各12項目を確認 |
 | JavaScript無効時の保存・自動入力                   | 動作確認済み                 |
@@ -138,7 +138,7 @@ PC・タブレット・スマートフォンなど、異なる画面サイズで
 | 画面幅の検証（前回）                               | 320〜1920px（Edge）          |
 | 文字の重なり・ページ全体の横方向のはみ出し（前回） | 上記の検証範囲で0件          |
 
-検証結果は2026年12月1日更新の要件定義書に基づく開発環境での作業報告です。
+自動テストとDjango構成の確認は2026年12月8日、その他の検証は2026年12月1日更新の要件定義書に基づく開発環境での作業報告です。ブラウザーの検証は、その後の画面変更を反映していません。
 
 最新のブラウザー検証はログイン情報の保存機能に限定しており、ブラウザー独自の認証情報が既に保存されている場合は未検証です。Safari・スマートフォン実機、NVDA・VoiceOver、画面幅・アクセシビリティの再検査、WCAG 2.2 AAへの適合確認は今後の課題です。
 
@@ -158,8 +158,8 @@ PC・タブレット・スマートフォンなど、異なる画面サイズで
 
 ```bash
 cd ~/Desktop
-git clone https://github.com/Rion-Tlulu/attendance-system.git
-cd attendance-system
+git clone https://github.com/Rion-Tlulu/attendance-system_v.1.5.8.git
+cd attendance-system_v.1.5.8
 
 python -m venv .venv
 source .venv/Scripts/activate

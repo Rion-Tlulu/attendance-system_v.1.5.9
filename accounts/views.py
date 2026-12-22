@@ -140,15 +140,20 @@ class EmployeePasswordChangeView(PasswordChangeView):
                 logout(self.request)
                 messages.error(self.request, "初期パスワードの期限が切れています。再発行を依頼してください。")
                 return HttpResponseRedirect(reverse("accounts:login"))
-            if current.password != self.request.user.password:
+            if (not current.is_active or current.password != self.request.user.password
+                    or current.employee_number != self.request.user.employee_number
+                    or current.is_business_admin != self.request.user.is_business_admin):
                 logout(self.request)
                 messages.error(self.request, "認証情報が更新されました。もう一度ログインしてください。")
                 return HttpResponseRedirect(reverse("accounts:login"))
-            user = form.save()
+            # 画面表示後の権限・利用状態・氏名などを古い値で上書きしない。
+            form.user = current
+            user = form.save(commit=False)
             user.must_change_password = False
             user.initial_password_issued_at = None
             user.initial_password_expires_at = None
             user.save(update_fields=[
+                "password",
                 "must_change_password",
                 "initial_password_issued_at",
                 "initial_password_expires_at",

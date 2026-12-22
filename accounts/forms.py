@@ -59,6 +59,13 @@ class EmployeeAuthenticationForm(AuthenticationForm):
 class EmployeePasswordChangeForm(PasswordChangeForm):
     """本人によるパスワード変更フォーム。"""
 
+    def clean_new_password1(self):
+        # 初期パスワードをそのまま本パスワードとして使わせない。
+        password = self.cleaned_data["new_password1"]
+        if password == self.cleaned_data.get("old_password"):
+            raise forms.ValidationError("現在と異なるパスワードを入力してください。")
+        return password
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 

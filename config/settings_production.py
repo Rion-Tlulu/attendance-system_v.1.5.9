@@ -19,7 +19,7 @@ from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 
 from .settings import *  # noqa: F401,F403  共通設定を読み込み、以下で公開用に上書きする
-from .settings import BASE_DIR, DATABASES, MIDDLEWARE  # 下で参照する値（明示）
+from .settings import BASE_DIR, DATABASES, MIDDLEWARE, NUMBERING_LEDGER_PATH
 
 # ==========================================
 # 環境変数の取得
@@ -92,6 +92,13 @@ CSRF_TRUSTED_ORIGINS = comma_separated_env("DJANGO_CSRF_TRUSTED_ORIGINS")
 # DJANGO_DB_ENGINE に別の DB が指定された場合の起動拒否は settings.py（共通設定）で行う。
 
 
+def check_private_path(path):
+    """DB と個人情報を含む採番台帳を、静的ファイルの配信対象から外す。"""
+    public_roots = [(BASE_DIR / "staticfiles").resolve(), (BASE_DIR / "static").resolve()]
+    if any(path == root or root in path.parents for root in public_roots):
+        raise ImproperlyConfigured("DB・採番台帳を公開ディレクトリに置かないでください。")
+
+
 def sqlite_database_path():
     """SQLite の配置先を検証して返す。"""
 
@@ -105,9 +112,7 @@ def sqlite_database_path():
         raise ImproperlyConfigured("SQLite をネットワーク共有に置かないでください。")
 
     resolved = path.resolve()
-    public_roots = [(BASE_DIR / "staticfiles").resolve(), (BASE_DIR / "static").resolve()]
-    if any(resolved == root or root in resolved.parents for root in public_roots):
-        raise ImproperlyConfigured("SQLite を公開ディレクトリに置かないでください。")
+    check_private_path(resolved)
 
     if not resolved.parent.is_dir():
         raise ImproperlyConfigured("DJANGO_SQLITE_PATH の親ディレクトリが存在しません。")
@@ -125,6 +130,10 @@ DATABASES = {
 
 if DATABASES["default"]["OPTIONS"].get("transaction_mode") != "IMMEDIATE":
     raise ImproperlyConfigured("SQLite は IMMEDIATE 方式で開始してください。")
+
+check_private_path(NUMBERING_LEDGER_PATH.resolve())
+if NUMBERING_LEDGER_PATH.resolve() == DATABASES["default"]["NAME"]:
+    raise ImproperlyConfigured("DB と採番台帳は異なるファイルを指定してください。")
 
 
 # ==========================================
@@ -193,9 +202,10 @@ if SECURE_HSTS_PRELOAD and (not SECURE_HSTS_INCLUDE_SUBDOMAINS or SECURE_HSTS_SE
         "DJANGO_HSTS_SECONDS=31536000 以上が必要です。"
     )
 
-MIDDLEWARE += ["config.security.ContentSecurityPolicyMiddleware"]
+# CSRF 拒否や初回変更への案内など、ビューの前で返す応答にも適用する。
+MIDDLEWARE = ["config.security.ContentSecurityPolicyMiddleware", *MIDDLEWARE]
 
-if os.environ.get("DJANGO_TRUST_PROXY_SSL_HEADER", "").lower() == "true":
+if env_flag("DJANGO_TRUST_PROXY_SSL_HEADER"):
     # 信頼済みリバースプロキシが外部入力の同名ヘッダーを破棄する場合だけ設定。
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 

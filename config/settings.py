@@ -24,7 +24,9 @@ load_dotenv(BASE_DIR / ".env")
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY.strip():
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY を設定してください。")
 
 # 秘密鍵を作り直すときに、古い鍵をしばらく検証用に残す（カンマ区切り）。
 # 署名付きの値（番号保全記録・確認チケットなど）が、鍵の交換直後も検証できるようにする。
@@ -234,8 +236,12 @@ AXES_USERNAME_FORM_FIELD = "username"
 # 社員番号欄に誤って入力したパスワードを記録しないため（accounts/login_identifiers.py）。
 AXES_USERNAME_CALLABLE = "accounts.login_identifiers.axes_username"
 
-# 試行記録の POST 内容から社員番号欄の値も伏せる（password は django-axes が既定で伏せる）。
-AXES_SENSITIVE_PARAMETERS = ["username"]
+# 失敗記録の送信値やログに認証情報・遷移先の検索条件を残さない。
+# password は django-axes が常に伏せる。
+AXES_SENSITIVE_PARAMETERS = [
+    "username", "employee_number", "ip_address", "csrfmiddlewaretoken",
+    "next", "old_password", "new_password1", "new_password2", "sessionid", "saved_login",
+]
 
 # U07：ロック中は日本語の共通案内を表示する（既定の英文テキストを使わない）。
 # ログイン画面の login.js には同じ案内を JSON で返す（accounts/lockout.py）。

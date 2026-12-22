@@ -13,6 +13,7 @@ from urllib.parse import parse_qsl, urlencode
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
+from django.contrib.auth.tokens import default_token_generator
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
@@ -217,6 +218,13 @@ def attendance_list(request):
 # ==========================================
 
 
+def _reviewable_requests():
+    """A01・A04 と同じ社員範囲で、一覧と詳細を取得する。"""
+    return CorrectionRequest.objects.filter(
+        employee__is_staff=False, employee__is_superuser=False,
+    ).select_related("requested_by", "employee", "work_session")
+
+
 @never_cache
 @business_admin_required
 def correction_queue(request):
@@ -236,9 +244,7 @@ def correction_queue(request):
     if status_filter not in allowed:
         status_filter = "pending"
 
-    queryset = CorrectionRequest.objects.select_related(
-        "requested_by", "employee", "work_session"
-    ).order_by("-created_at", "-pk")
+    queryset = _reviewable_requests().order_by("-created_at", "-pk")
 
     if status_filter != "all":
         queryset = queryset.filter(status=status_filter)
@@ -266,7 +272,7 @@ def correction_queue(request):
     focus_employee = None
     raw_employee = request.GET.get("employee", "").strip()
     if raw_employee.isascii() and raw_employee.isdecimal() and len(raw_employee) <= 18:
-        focus_employee = Employee.objects.filter(pk=int(raw_employee)).first()
+        focus_employee = _selectable_employees().filter(pk=int(raw_employee)).first()
         queryset = queryset.filter(employee_id=int(raw_employee))
     else:
         raw_employee = ""
@@ -425,14 +431,7 @@ def _correction_review_context(request, correction, form=None):
 def correction_review_detail(request, pk, form=None):
     """修正前後を比較して申請を審査する画面。"""
 
-    correction = get_object_or_404(
-        CorrectionRequest.objects.select_related(
-            "requested_by",
-            "employee",
-            "work_session",
-        ),
-        pk=pk,
-    )
+    correction = get_object_or_404(_reviewable_requests(), pk=pk)
 
     return TemplateResponse(
         request, "management/correction_review.html", _correction_review_context(request, correction, form),
@@ -848,7 +847,7 @@ def employee_edit(request, employee_id):
             return return_to_list(request, "a03", "management:employees")
 
         # フォームの検証で書き換わった値ではなく、DB の確定値を表示する。
-        employee = get_object_or_404(Employee, pk=employee_id)
+        employee = get_object_or_404(_selectable_employees(), pk=employee_id)
 
         if not form.errors:
             displayed = request.POST.get("displayed_candidate")
@@ -915,36 +914,31 @@ def employee_status(request, employee_id):
     )
 
 
+def _reset_targets(manager_id):
+    """業務画面で再発行できるのは、自分以外の利用中の一般社員だけ。"""
+    return Employee.objects.filter(
+        is_active=True, is_business_admin=False, is_staff=False, is_superuser=False,
+    ).exclude(pk=manager_id)
+
+
 @never_cache
 @business_admin_required
 @require_http_methods(["GET", "POST"])
 def employee_reset_password(request, employee_id):
     """管理者による本人確認済み社員の初期パスワード再発行。"""
 
-    employee = get_object_or_404(Employee, pk=employee_id)
-
-    # 権限者や技術管理者の再発行は、より厳格な別の運用で行う。
-    if (
-        employee.pk == request.user.pk
-        or not employee.is_active
-        or employee.is_staff
-        or employee.is_superuser
-        or employee.is_business_admin
-    ):
+    employee = _reset_targets(request.user.pk).filter(pk=employee_id).first()
+    if employee is None:
         return HttpResponseBadRequest("このアカウントは管理画面から再発行できません。")
 
     if request.method == "GET":
-        issued_version = (
-            employee.initial_password_issued_at.isoformat()
-            if employee.initial_password_issued_at is not None
-            else None
-        )
-        # 署名付き・短時間有効の確認チケット。平文パスワードは含めない。
+        # 初回変更で発行日時が空に戻っても、古いチケットを再利用させない。
+        # Django のトークンは変更・再発行やログインで失効する。
         ticket = signing.dumps(
             {
                 "employee_id": employee.pk,
                 "manager_id": request.user.pk,
-                "issued_version": issued_version,
+                "credential_token": default_token_generator.make_token(employee),
             },
             salt="attendance-initial-password-reset-v1",
         )
@@ -1007,13 +1001,12 @@ def _reissue_initial_password(request, employee, payload):
 
     with transaction.atomic():
         # SQLite の書き込み直列化により、同一チケットの重複再発行を防ぐ。
-        locked_employee = Employee.objects.select_for_update().get(pk=employee.pk)
-        current_version = (
-            locked_employee.initial_password_issued_at.isoformat()
-            if locked_employee.initial_password_issued_at is not None
-            else None
-        )
-        if payload.get("issued_version") != current_version:
+        actor = Employee.objects.select_for_update().get(pk=request.user.pk)
+        if (not actor.is_active or not actor.is_business_admin or actor.must_change_password
+                or actor.password != request.user.password):
+            raise PermissionDenied("この管理機能を利用する権限がありません。")
+        locked_employee = _reset_targets(actor.pk).select_for_update().filter(pk=employee.pk).first()
+        if not default_token_generator.check_token(locked_employee, payload.get("credential_token")):
             return None, None
 
         previous_issued_at = locked_employee.initial_password_issued_at
@@ -1041,7 +1034,7 @@ def _reissue_initial_password(request, employee, payload):
 
         # 監査情報に新しい平文やパスワードハッシュは記録しない。
         AuditLog.objects.create(
-            actor=request.user,
+            actor=actor,
             target_employee=locked_employee,
             action=AuditLog.Action.EMPLOYEE_UPDATE,
             target_model="Employee",
@@ -1111,11 +1104,7 @@ def month_select(request):
 def employee_month(request, employee_id, year, month):
     """指定社員の月次勤怠を確認する"""
 
-    employee = get_object_or_404(
-        Employee,
-        pk=employee_id,
-    )
-
+    employee = get_object_or_404(_selectable_employees(), pk=employee_id)
     target_month = _month_from_url(year, month)
 
     selector_form = MonthSelectForm(request.GET if "month" in request.GET else None,
@@ -1124,7 +1113,7 @@ def employee_month(request, employee_id, year, month):
         selected_id = request.GET.get("employee", "")
         if not selected_id.isascii() or not selected_id.isdecimal() or len(selected_id) > 18:
             raise Http404("対象社員を確認してください。")
-        selected_employee = get_object_or_404(Employee, pk=selected_id)
+        selected_employee = get_object_or_404(_selectable_employees(), pk=selected_id)
         selected_month = selector_form.cleaned_data["month"]
         return redirect("management:employee_month", employee_id=selected_employee.pk,
                         year=selected_month.year, month=selected_month.month)

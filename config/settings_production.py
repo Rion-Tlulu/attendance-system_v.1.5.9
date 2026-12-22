@@ -50,6 +50,7 @@ def comma_separated_env(name):
 # ==========================================
 
 DEBUG = False
+DEFAULT_EXCEPTION_REPORTER_FILTER = "config.security.PrivateExceptionReporterFilter"
 
 
 # ==========================================

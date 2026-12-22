@@ -178,6 +178,8 @@ def create_backup():
 
     destination_path = BACKUP_DIR / backup_name
 
+    # 既存の控えは上書きも失敗時の削除もしない。新規作成できた場合だけ先へ進む。
+    os.close(os.open(destination_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
     try:
         with closing(
             connect_readonly(source_path)

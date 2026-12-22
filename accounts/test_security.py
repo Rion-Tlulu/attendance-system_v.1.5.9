@@ -1,12 +1,15 @@
 """パスワード変更と競合した利用停止・権限変更を取り消さないことを確認する。"""
 
 import secrets
+from datetime import timedelta
 from unittest.mock import patch
 
 from axes.models import AccessAttempt
 from django.contrib.auth import SESSION_KEY
+from django.contrib.sessions.models import Session
 from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import Employee
 from .views import EmployeePasswordChangeView
@@ -24,6 +27,36 @@ class PasswordSecurityTests(TestCase):
         return self.client.post(self.url, {
             "old_password": self.old, "new_password1": password, "new_password2": password,
         })
+
+    def test_session_write_does_not_extend_eight_hour_deadline(self):
+        start = timezone.now()
+        with patch("django.utils.timezone.now", return_value=start):
+            self.client.force_login(self.employee)
+        deadline = start + timedelta(hours=8)
+        with patch("django.utils.timezone.now", return_value=deadline - timedelta(seconds=1)):
+            session = self.client.session
+            session["a01_back_query"] = "page=2"
+            session.save()
+            self.assertEqual(Session.objects.get(pk=session.session_key).expire_date, deadline)
+            self.assertEqual(self.client.get(reverse("attendance:home")).status_code, 200)
+
+        with patch("django.utils.timezone.now", return_value=deadline):
+            response = self.change(self.new)
+            self.assertEqual(response.status_code, 302)
+            self.assertTrue(response.url.startswith(reverse("accounts:login")))
+            self.assertNotIn(SESSION_KEY, self.client.session)
+        self.employee.refresh_from_db()
+        self.assertTrue(self.employee.check_password(self.old))
+
+    def test_password_change_keeps_deadline_and_browser_session_cookie(self):
+        deadline = self.client.session.get_expiry_date()
+        response = self.change(self.new)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.client.session.get_expiry_date(), deadline)
+        cookie = response.cookies["sessionid"]
+        self.assertEqual(cookie["max-age"], "")
+        self.assertEqual(cookie["expires"], "")
+        self.assertTrue(cookie["httponly"])
 
     def test_initial_password_cannot_be_reused(self):
         self.employee.must_change_password = True

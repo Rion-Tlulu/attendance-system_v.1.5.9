@@ -226,7 +226,11 @@ def locked_snapshot_copy(path=None):
     def copy_ledger(destination):
         # 署名不一致でも調査用の複製は残す。採番途中の控えは完全扱いにしない。
         destination = Path(destination)
-        destination.write_bytes(path.read_bytes())
+        data = path.read_bytes()
+        # 既存の控えを保護し、POSIX では作成者だけに読み書きを許可する。
+        flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
+        with os.fdopen(os.open(destination, flags, 0o600), "wb") as output:
+            output.write(data)
         if _read_locked(destination).get("pending"):
             raise NumberingLedgerError("未照合の採番操作があります。")
         return destination

@@ -77,6 +77,26 @@ class BackupScriptLedgerTests(TestCase):
         self.assertEqual(ledger_copy.read_bytes(), self.ledger_path.read_bytes())
         self.assertIn("採番台帳の保全: OK", output)
 
+    def test_backup_collision_preserves_existing_database(self):
+        with patch.object(self.script, "datetime") as clock, patch.object(self.script, "uuid4") as uid:
+            clock.now.return_value.strftime.return_value = "20261222_120000"
+            uid.return_value.hex = "12345678"
+            self.backup_dir.mkdir()
+            existing = self.backup_dir / "attendance_20261222_120000_12345678.sqlite3"
+            existing.write_bytes(b"previous backup")
+            with self.assertRaises(FileExistsError):
+                self.script.create_backup()
+            self.assertEqual(existing.read_bytes(), b"previous backup")
+
+    def test_backup_collision_preserves_existing_ledger(self):
+        with patch.object(self.script, "ledger_backup_path", return_value=self.root / "old.json"):
+            existing = self.root / "old.json"
+            existing.write_bytes(b"previous ledger")
+            code, _, _ = self.run_main("backup")
+            self.assertEqual(code, 3)
+            self.assertEqual(existing.read_bytes(), b"previous ledger")
+            self.assertEqual(len(list(self.backup_dir.glob("attendance_*.sqlite3"))), 1)
+
     def test_restore_test_verifies_paired_ledger_signature(self):
         self.run_main("backup")
 

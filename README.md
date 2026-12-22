@@ -97,7 +97,7 @@ python manage.py runserver 127.0.0.1:8000
 
 [ログイン画面](http://127.0.0.1:8000/accounts/login/)を開きます。「ログイン情報を保存する」を選ぶと、ログアウト後も同じブラウザーで保存から30日間は自動入力されます。共用PCではオフにしてください。
 
-[セキュリティ確認報告書（Python更新前）](docs/security-review.md)
+[セキュリティ確認報告書](docs/security-review-v159.md)
 
 ## 今後の開発予定
 

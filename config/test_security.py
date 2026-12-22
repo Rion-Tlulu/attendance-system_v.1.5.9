@@ -44,6 +44,32 @@ class ProductionSecurityTests(SimpleTestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(b"ImproperlyConfigured", result.stderr)
 
+    def test_private_values_excluded_from_exception_report(self):
+        result = self.load("""
+import django
+import sys
+django.setup()
+from django.test import RequestFactory
+from django.views.debug import ExceptionReporter
+
+request = RequestFactory().post("/", {"reason": "private-form-marker"})
+request.COOKIES["saved_login"] = "private-cookie-marker"
+request.META["CSRF_COOKIE"] = "private-csrf-marker"
+try:
+    local_value = "private-local-marker"
+    raise RuntimeError("diagnostic-marker")
+except RuntimeError:
+    report = ExceptionReporter(request, *sys.exc_info()).get_traceback_text()
+assert "diagnostic-marker" in report
+assert "private-form-marker" not in report
+assert "private-cookie-marker" not in report
+assert "private-csrf-marker" not in report
+assert "private-local-marker" not in report
+assert request.POST["reason"] == "private-form-marker"
+assert request.COOKIES["saved_login"] == "private-cookie-marker"
+""")
+        self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
+
     def test_production_redirect_and_csrf_error_headers(self):
         result = self.load("""
 import django

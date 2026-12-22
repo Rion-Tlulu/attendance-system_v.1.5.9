@@ -206,6 +206,7 @@ LOGIN_REDIRECT_URL = "attendance:home"
 
 LOGOUT_REDIRECT_URL = "accounts:login"
 
+SESSION_ENGINE = "accounts.sessions"
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 

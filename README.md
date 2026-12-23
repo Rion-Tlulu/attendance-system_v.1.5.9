@@ -4,7 +4,7 @@
 ![Python 3.14.11](https://img.shields.io/badge/Python-3.14.11-3776AB?logo=python&logoColor=white)
 ![Django 5.2.20 LTS](https://img.shields.io/badge/Django-5.2.20_LTS-092E20?logo=django)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite)
-![自動テスト（2026年12月22日）](https://img.shields.io/badge/自動テスト-542件合格-success)
+![自動テスト（2026年12月23日）](https://img.shields.io/badge/自動テスト-550件合格-success)
 
 **出勤・退勤・休憩開始・休憩終了の打刻から、修正申請の承認、月次確定、CSV出力までを扱うWebアプリです。**
 
@@ -78,7 +78,7 @@ KING OF TIME、ジョブカン勤怠管理、freee人事労務を調査し、社
 
 ## テストと品質管理
 
-**v1.5.9の自動テストは542件すべて合格しました**（2026年12月22日、Python 3.14.11）。
+**v1.5.9の自動テストは550件すべて合格しました**（2026年12月23日、Python 3.14.11）。
 
 - 打刻の二重送信、権限取消後のアクセス、月次確定の解除後のCSV取得などを検証しました。
 - ローカル環境の `manage.py check` と `pip check` は指摘なし。モデルの変更に伴う新規マイグレーションも不要でした。

@@ -665,7 +665,7 @@ def employee_create(request):
                         ),
                     },
                 )
-                response["Referrer-Policy"] = "no-referrer"
+                response["Referrer-Policy"] = "same-origin"
                 response["X-Robots-Tag"] = "noindex, nofollow"
                 return response
     else:
@@ -991,7 +991,7 @@ def employee_reset_password(request, employee_id):
             "operation_label": "初期パスワード再発行",
         },
     )
-    response["Referrer-Policy"] = "no-referrer"
+    response["Referrer-Policy"] = "same-origin"
     response["X-Robots-Tag"] = "noindex, nofollow"
     return response
 
